@@ -53,32 +53,117 @@ function renderModelOptions(models){
   if(!models.length){select.innerHTML='<option value="">No models available</option>';return;}
   select.innerHTML=models.map(m=>`<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join("");
 }
+
 async function sendMessage(text){
-  if(state.busy||!text.trim())return;
-  if(state.mode==="private"&&!getPrivateKey()){openSettings();setStatus("Enter your private API key first.");return;}
-  if(!$("modelSelect").value){await requestModels();if(!$("modelSelect").value)return;}
-  state.busy=true;$("sendBtn").disabled=true;$("typing").classList.remove("hidden");
-  addMessage("user",text.trim());
-  const assistant={role:"assistant",content:""};state.messages.push(assistant);renderMessages();
-  const messages=state.messages.slice(0,-1).map(m=>({role:m.role,content:m.content}));
-  const body={model:$("modelSelect").value,messages,temperature:state.temperature,max_tokens:state.maxTokens,stream:true};
-  const url=state.mode==="global"?"/api/chat":API_BASE+"/chat/completions";
-  const headers={"Content-Type":"application/json"};
-  if(state.mode==="private")headers.Authorization="Bearer "+getPrivateKey();
-  try{
-    const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body)});
-    if(!response.ok){let detail="";try{const d=await response.json();detail=d.error?.message||d.message||JSON.stringify(d);}catch(e){detail=await response.text();}throw new Error(detail||`HTTP ${response.status}`);}
-    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="";
+  text = text.trim();
+  if(state.busy || !text) return;
+
+  if(state.mode === "private" && !getPrivateKey()){
+    openSettings();
+    setStatus("Enter your private API key first.");
+    return;
+  }
+
+  // Tampilkan pesan pengguna langsung
+  addMessage("user", text);
+
+  state.busy = true;
+  $("sendBtn").disabled = true;
+  $("typing").classList.remove("hidden");
+
+  const assistant = {role:"assistant", content:""};
+  state.messages.push(assistant);
+  renderMessages();
+  saveHistory();
+
+  try {
+    if(!$("modelSelect").value){
+      await requestModels();
+    }
+
+    const model = $("modelSelect").value;
+    if(!model) throw new Error("Model belum tersedia. Periksa API key dan koneksi.");
+
+    const messages = state.messages
+      .filter(m => m !== assistant)
+      .map(m => ({role:m.role, content:m.content}));
+
+    const body = {
+      model,
+      messages,
+      temperature: state.temperature,
+      max_tokens: state.maxTokens,
+      stream: true
+    };
+
+    const url = state.mode === "global"
+      ? "/api/chat"
+      : API_BASE + "/chat/completions";
+
+    const headers = {"Content-Type":"application/json"};
+
+    if(state.mode === "private"){
+      headers.Authorization = "Bearer " + getPrivateKey();
+    }
+
+    const response = await fetch(url, {
+      method:"POST",
+      headers,
+      body:JSON.stringify(body)
+    });
+
+    if(!response.ok){
+      const detail = await response.text();
+      throw new Error(detail || "HTTP " + response.status);
+    }
+
+    if(!response.body) throw new Error("Response stream tidak tersedia.");
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
     while(true){
-      const {value,done}=await reader.read();if(done)break;
-      buffer+=decoder.decode(value,{stream:true});
-      const lines=buffer.split("\n");buffer=lines.pop()||"";
+      const {value, done} = await reader.read();
+      if(done) break;
+
+      buffer += decoder.decode(value, {stream:true});
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
       for(const line of lines){
-        if(!line.startsWith("data:"))continue;
-        const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;
-        try{const chunk=JSON.parse(raw);const delta=chunk.choices?.[0]?.delta?.content;if(typeof delta==="string"){assistant.content+=delta;renderMessages();}}catch(e){}
+        if(!line.startsWith("data:")) continue;
+
+        const raw = line.slice(5).trim();
+        if(!raw || raw === "[DONE]") continue;
+
+        try{
+          const chunk = JSON.parse(raw);
+          const delta = chunk.choices?.[0]?.delta?.content;
+
+          if(typeof delta === "string"){
+            assistant.content += delta;
+            renderMessages();
+          }
+        }catch(e){}
       }
     }
+
+    if(!assistant.content){
+      assistant.content = "Model mengirim respons kosong.";
+    }
+
+  }catch(e){
+    assistant.content = "**Request failed**\n\n" + e.message;
+  }finally{
+    $("typing").classList.add("hidden");
+    state.busy = false;
+    $("sendBtn").disabled = false;
+    renderMessages();
+    saveHistory();
+    $("promptInput").focus();
+  }
+}
     if(!assistant.content)assistant.content="The model returned an empty response.";
   }catch(e){assistant.content="**Request failed**\n\n"+e.message+"\n\nCheck your API key, selected model, and Vercel deployment settings."; }
   finally{$("typing").classList.add("hidden");state.busy=false;$("sendBtn").disabled=false;renderMessages();saveHistory();$("promptInput").focus();}
