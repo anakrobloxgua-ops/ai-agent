@@ -1,0 +1,7 @@
+{
+  "name": "enrai-ai-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI chat web powered by Enrai Dev API and deployed on Vercel",
+  "engines": { "node": ">=18" }
+}
