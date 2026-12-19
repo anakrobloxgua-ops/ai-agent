@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <title>Enrai AI — Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">✦</div><span>enrai<span class="brand-light">.ai</span></span></div>
+      <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
+      <div class="side-label">RECENT</div>
+      <div class="history" id="historyList"><div class="history-empty">Your conversations appear here.</div></div>
+      <div class="sidebar-bottom">
+        <div class="profile"><div class="avatar">U</div><div><b>Workspace</b><small>Personal session</small></div></div>
+        <button class="icon-btn settings-open" id="openSettings" aria-label="Settings">⚙</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu icon-btn" id="mobileMenu" aria-label="Open menu">☰</button>
+        <div class="top-model"><span class="status-dot"></span><select id="modelSelect" aria-label="AI model"><option>Loading models...</option></select></div>
+        <div class="top-actions"><span class="api-mode" id="modeBadge">GLOBAL API</span><button class="icon-btn" id="topSettings" aria-label="Settings">⚙</button></div>
+      </header>
+
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-orb"><span>✦</span></div>
+          <div class="eyebrow">YOUR AI WORKSPACE</div>
+          <h1>Ideas start<br><span>with a question.</span></h1>
+          <p>Ask anything. Explore ideas, write code, or solve problems with Enrai AI.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Jelaskan apa itu API dengan contoh sederhana."><span>⌘</span><b>Learn something</b><small>Explain a complex topic</small></button>
+            <button class="suggestion" data-prompt="Buatkan landing page HTML modern dengan tema dark blue."><span>⌁</span><b>Build something</b><small>Turn an idea into code</small></button>
+            <button class="suggestion" data-prompt="Bantu saya menyusun ide project web yang unik."><span>✧</span><b>Brainstorm ideas</b><small>Explore new possibilities</small></button>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+        <div class="typing hidden" id="typing"><i></i><i></i><i></i><span>Thinking</span></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <textarea id="promptInput" rows="1" placeholder="Message Enrai AI..." autocomplete="off"></textarea>
+          <div class="composer-bottom"><span class="composer-hint">AI can make mistakes. Verify important information.</span><button class="send-btn" id="sendBtn" type="submit" aria-label="Send message">↑</button></div>
+        </form>
+        <div class="footer-note">Powered by <b>Enrai Dev API</b></div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="overlay hidden" id="settingsOverlay">
+    <section class="settings-modal">
+      <div class="modal-head"><div><div class="eyebrow">CONFIGURATION</div><h2>API settings</h2></div><button class="icon-btn" id="closeSettings">✕</button></div>
+      <label class="field-label">API connection</label>
+      <div class="mode-switch"><button class="mode-option active" data-mode="global">Global API</button><button class="mode-option" data-mode="private">Private API key</button></div>
+      <div id="globalPanel" class="setting-panel">
+        <div class="info-card"><span class="info-icon">✦</span><div><b>Shared deployment key</b><p>Uses the API key configured by the site owner in Vercel Environment Variables. The key stays on the server.</p></div></div>
+        <div class="field-help">Set <code>ENRAI_API_KEY</code> in Vercel → Project Settings → Environment Variables.</div>
+      </div>
+      <div id="privatePanel" class="setting-panel hidden">
+        <label class="field-label" for="privateKey">Your Enrai API key</label>
+        <input id="privateKey" type="password" placeholder="sk-enrai-..." autocomplete="off">
+        <label class="remember"><input type="checkbox" id="rememberKey" checked> Remember on this device</label>
+        <div class="field-help">Private mode sends requests directly from your browser to Enrai. Your key is stored locally only if this option is enabled. Do not use this mode on a device you don't trust.</div>
+      </div>
+      <div class="settings-divider"></div>
+      <label class="field-label" for="temperature">Temperature <span id="tempValue">0.7</span></label>
+      <input id="temperature" type="range" min="0" max="2" step="0.1" value="0.7">
+      <label class="field-label" for="maxTokens">Max output tokens</label>
+      <input id="maxTokens" type="number" min="1" max="16384" value="2048">
+      <div class="modal-actions"><button class="save-btn" id="saveSettings">Save settings</button></div>
+      <p class="settings-status" id="settingsStatus"></p>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
